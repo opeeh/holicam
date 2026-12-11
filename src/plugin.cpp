@@ -11,7 +11,7 @@ void registerFilter();
 
 MODULE_EXPORT const char *obs_module_description(void)
 {
-    return "HolicCam: camera settings kept in OBS";
+    return "Holicam: camera settings kept in OBS";
 }
 
 bool obs_module_load(void)

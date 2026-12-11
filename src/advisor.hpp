@@ -1,4 +1,4 @@
-// HolicCam 0.2: decisions of the setup wizard and the checks shown above the
+// Holicam 0.2: decisions of the setup wizard and the checks shown above the
 // settings. Kept free of OBS calls so the rules stay readable in one place.
 #pragma once
 

@@ -1,11 +1,11 @@
 cmake_minimum_required(VERSION 3.26)
-project(HolicCam VERSION 0.2.0 LANGUAGES CXX)
+project(Holicam VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Version shown in the OBS log and in the installer.
-set(HOLICCAM_VERSION "0.2.0-beta.2" CACHE STRING "HolicCam version")
+set(HOLICCAM_VERSION "0.2.0-beta.2" CACHE STRING "Holicam version")
 
 # libobs from an OBS Studio 33 source tree that already has libobs built
 # (build_x64): pass -DOBS_SOURCE_DIR=<path to obs-studio>.

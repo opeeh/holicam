@@ -1,4 +1,4 @@
-﻿# Builds the release files of HolicCam: the installer (.exe) and a zip for
+﻿# Builds the release files of Holicam: the installer (.exe) and a zip for
 # portable OBS, each with a .sha256 file.
 #
 #   powershell -File package\build-package.ps1 -ObsSourceDir <obs-studio tree with libobs built in build_x64>
@@ -41,21 +41,21 @@ Copy-Item "$stage\bin\64bit\holiccam.dll" "$zipRoot\obs-plugins\64bit\"
 Copy-Item "$stage\data\*" "$zipRoot\data\obs-plugins\holiccam\" -Recurse
 Copy-Item (Join-Path $repo 'LICENSE') $zipRoot
 @"
-HolicCam $version - camera settings for OBS Studio 33 (Windows x64)
+Holicam $version - camera settings for OBS Studio 33 (Windows x64)
 
-Regular OBS: use holiccam-$version-windows-x64-obs33-setup.exe instead of this zip.
+Regular OBS: use holicam-$version-windows-x64-obs33-setup.exe instead of this zip.
 
 Portable OBS: close OBS and copy the "obs-plugins" and "data" folders from this zip
 into the OBS folder (the one that contains "bin", "data" and "obs-plugins").
 
-Then right-click your camera source -> Filters -> + -> "HolicCam: Camera Settings".
-https://github.com/opeeh/holiccam
+Then right-click your camera source -> Filters -> + -> "Holicam: Camera Settings".
+https://github.com/opeeh/holicam
 "@ | Set-Content (Join-Path $zipRoot 'README.txt') -Encoding utf8
-$zip = Join-Path $OutputDir "holiccam-$version-windows-x64-obs33.zip"
+$zip = Join-Path $OutputDir "holicam-$version-windows-x64-obs33.zip"
 Remove-Item $zip -ErrorAction SilentlyContinue
 Compress-Archive -Path "$zipRoot\*" -DestinationPath $zip
 
-foreach ($f in Get-ChildItem $OutputDir -File | Where-Object { $_.Name -like "holiccam-$version-*" -and $_.Extension -ne '.sha256' }) {
+foreach ($f in Get-ChildItem $OutputDir -File | Where-Object { $_.Name -like "holicam-$version-*" -and $_.Extension -ne '.sha256' }) {
     "$((Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower())  $($f.Name)" | Set-Content "$($f.FullName).sha256" -Encoding ascii
 }
-Get-ChildItem $OutputDir -File | Where-Object { $_.Name -like "holiccam-$version-*" } | Select-Object Name, Length
+Get-ChildItem $OutputDir -File | Where-Object { $_.Name -like "holicam-$version-*" } | Select-Object Name, Length

@@ -1,4 +1,4 @@
-// camprobe: feasibility probe for HolicCam.
+// camprobe: feasibility probe for Holicam.
 // Lists every video capture device with its standard UVC controls
 // (VideoProcAmp, CameraControl) and vendor extension units (XU), and can set
 // one standard control so we can check whether settings apply while OBS is

@@ -1,11 +1,11 @@
-# HolicCam
+# Holicam
 
 **Your webcam's settings, saved in OBS.** An OBS Studio plugin for Windows that controls any USB (UVC) webcam
 from one place and keeps the settings in your scene, so the camera looks the same after a reboot, a different
 USB port, or another app resetting it.
 
 > **Beta.** Tested on OBS Studio 33 (Windows 10/11, x64). Feedback welcome in
-> [Issues](https://github.com/opeeh/holiccam/issues).
+> [Issues](https://github.com/opeeh/holicam/issues).
 
 🇵🇱 [Po polsku niżej](#po-polsku)
 
@@ -14,7 +14,7 @@ USB port, or another app resetting it.
 - **All camera settings in one filter**: resolution and frame rate (from what the camera really supports), colour
   range, deinterlacing, exposure, white balance, gain, focus, brightness, contrast, saturation and the rest. Every
   setting has a short tooltip: what it does and when to change it.
-- **Saved and restored**: OBS itself does not remember what you set in "Configure Video". HolicCam does, and writes
+- **Saved and restored**: OBS itself does not remember what you set in "Configure Video". Holicam does, and writes
   it back when OBS starts, when the camera is plugged in again, or when the source is shown.
 - **Setup wizard**: one click picks the best picture format, sets anti-flicker for your country, lets the camera
   adapt to your room's light for a few seconds and locks it, so the picture does not drift during a stream.
@@ -33,19 +33,19 @@ It never touches the image itself (no GPU cost): it only talks to the camera.
 ## Install
 
 1. Close OBS.
-2. Download `holiccam-…-windows-x64-obs33-setup.exe` from [Releases](https://github.com/opeeh/holiccam/releases)
+2. Download `holicam-…-windows-x64-obs33-setup.exe` from [Releases](https://github.com/opeeh/holicam/releases)
    and run it. No administrator rights needed.
    If Windows shows "Windows protected your PC", click **More info** → **Run anyway** (the installer is not
    code-signed yet).
-3. Start OBS, right-click your camera source → **Filters** → **+** → **HolicCam: Camera Settings**.
+3. Start OBS, right-click your camera source → **Filters** → **+** → **Holicam: Camera Settings**.
 4. Click **Wizard: set up the camera automatically**.
 
-Uninstall from **Settings → Apps → HolicCam**. Portable OBS: use the `.zip` and follow `README.txt` inside it.
+Uninstall from **Settings → Apps → Holicam**. Portable OBS: use the `.zip` and follow `README.txt` inside it.
 
 ## Need help?
 
-Open an [issue](https://github.com/opeeh/holiccam/issues) and attach your OBS log: in OBS, **Help → Log Files →
-Upload Current Log File**, then paste the link. HolicCam writes a short report of your camera (its controls and
+Open an [issue](https://github.com/opeeh/holicam/issues) and attach your OBS log: in OBS, **Help → Log Files →
+Upload Current Log File**, then paste the link. Holicam writes a short report of your camera (its controls and
 modes) into that log, which is usually all that is needed.
 
 ## Limits
@@ -90,10 +90,10 @@ je zresetuje, kamera wygląda tak samo.
   z Google Maps (zapisywana tylko okolica, ok. 10 km). Liczone na komputerze, bez internetu.
 - Ostrzeżenia: kamera w za niskiej rozdzielczości, hub USB, działające G HUB / Logi Tune / Camera Hub / Synapse.
 
-**Instalacja:** zamknij OBS, pobierz `holiccam-…-setup.exe` z
-[Releases](https://github.com/opeeh/holiccam/releases) i uruchom (bez uprawnień administratora). Jeśli Windows
+**Instalacja:** zamknij OBS, pobierz `holicam-…-setup.exe` z
+[Releases](https://github.com/opeeh/holicam/releases) i uruchom (bez uprawnień administratora). Jeśli Windows
 pokaże „System Windows ochronił ten komputer”: **Więcej informacji** → **Uruchom mimo to**. Potem w OBS: prawy klik
-na źródle kamery → **Filtry** → **+** → **HolicCam: ustawienia kamery** → **Kreator**.
+na źródle kamery → **Filtry** → **+** → **Holicam: ustawienia kamery** → **Kreator**.
 
-**Problem?** Załóż [zgłoszenie](https://github.com/opeeh/holiccam/issues) i wklej link do logu OBS
+**Problem?** Załóż [zgłoszenie](https://github.com/opeeh/holicam/issues) i wklej link do logu OBS
 (**Pomoc → Pliki dziennika → Prześlij bieżący plik dziennika**).

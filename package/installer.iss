@@ -1,4 +1,4 @@
-; HolicCam installer for OBS Studio 33 (Windows x64), built with Inno Setup 6.
+; Holicam installer for OBS Studio 33 (Windows x64), built with Inno Setup 6.
 ; Built by package/build-package.ps1, which passes:
 ;   /DAppVersion=<x.y.z[-beta.n]> /DFileVersion=<x.y.z> /DStageDir=<plugin folder> /DRepoDir=<repository> /DOutputDir=<output>
 ; Installs into the OBS plugin layout: C:\ProgramData\obs-studio\plugins\holiccam\{bin\64bit,data}.
@@ -8,9 +8,9 @@
   #error AppVersion is not defined
 #endif
 
-#define AppName "HolicCam"
+#define AppName "Holicam"
 #define AppPublisher "Opeh"
-#define AppURL "https://github.com/opeeh/holiccam"
+#define AppURL "https://github.com/opeeh/holicam"
 
 [Setup]
 ; Never reuse this AppId for another program; upgrades are matched by it.
@@ -46,7 +46,7 @@ RestartApplications=no
 WizardStyle=modern
 LicenseFile={#RepoDir}\LICENSE
 OutputDir={#OutputDir}
-OutputBaseFilename=holiccam-{#AppVersion}-windows-x64-obs33-setup
+OutputBaseFilename=holicam-{#AppVersion}-windows-x64-obs33-setup
 Compression=lzma2/ultra64
 SolidCompression=yes
 ShowLanguageDialog=auto
@@ -56,16 +56,16 @@ Name: "polish"; MessagesFile: "compiler:Languages\Polish.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [CustomMessages]
-polish.NoObs=Nie znaleziono OBS Studio na tym komputerze. HolicCam to wtyczka do OBS Studio 33.%n%nZainstalować mimo to?
-english.NoObs=OBS Studio was not found on this computer. HolicCam is a plugin for OBS Studio 33.%n%nInstall anyway?
+polish.NoObs=Nie znaleziono OBS Studio na tym komputerze. Holicam to wtyczka do OBS Studio 33.%n%nZainstalować mimo to?
+english.NoObs=OBS Studio was not found on this computer. Holicam is a plugin for OBS Studio 33.%n%nInstall anyway?
 polish.ObsRunning=OBS Studio jest uruchomiony. Zamknij OBS i kliknij OK.
 english.ObsRunning=OBS Studio is running. Close OBS, then click OK to continue.
 polish.ObsStillRunning=OBS Studio nadal działa. Zamknij go i uruchom instalator ponownie.
 english.ObsStillRunning=OBS Studio is still running. Close it and run the installer again.
 
 [Messages]
-polish.FinishedLabel=HolicCam jest zainstalowany.%n%nUruchom OBS, kliknij prawym przyciskiem źródło kamery → Filtry → + → „HolicCam: ustawienia kamery”. Potem kliknij „Kreator: ustaw kamerę automatycznie”.
-english.FinishedLabel=HolicCam is installed.%n%nStart OBS, right-click your camera source -> Filters -> + -> "HolicCam: Camera Settings". Then click "Wizard: set up the camera automatically".
+polish.FinishedLabel=Holicam jest zainstalowany.%n%nUruchom OBS, kliknij prawym przyciskiem źródło kamery → Filtry → + → „Holicam: ustawienia kamery”. Potem kliknij „Kreator: ustaw kamerę automatycznie”.
+english.FinishedLabel=Holicam is installed.%n%nStart OBS, right-click your camera source -> Filters -> + -> "Holicam: Camera Settings". Then click "Wizard: set up the camera automatically".
 
 [InstallDelete]
 ; Remove the files of a previous version first, so no stale files stay behind.

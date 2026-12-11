@@ -1,4 +1,4 @@
-// "HolicCam" filter: added to a Video Capture Device source. It does not touch
+// "Holicam" filter: added to a Video Capture Device source. It does not touch
 // the image (render is skipped); it keeps the camera's own settings in the
 // filter settings, so they live in the scene collection, and writes them back
 // to the camera whenever the camera may have lost them.
