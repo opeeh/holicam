@@ -19,11 +19,12 @@ USB port, or another app resetting it.
 - **Setup wizard**: one click picks the best picture format, sets anti-flicker for your country, lets the camera
   adapt to your room's light for a few seconds and locks it, so the picture does not drift during a stream.
   One click undoes it.
-- **Three presets** (Day, Evening, Dark by default), switched with one click, with **Ctrl+Alt+1/2/3** (works while
-  gaming) or from **Stream Deck** (Hotkey action). Changes drift smoothly over a time you choose instead of jumping.
+- **Three presets** (Day, Evening, Dark by default). A click applies one at once; **Ctrl+Alt+1/2/3** (works while
+  gaming) or **Stream Deck** (Hotkey action) make it drift smoothly over a time you choose, so viewers see no jump.
   Ready templates (LED light, window behind you...) worked out for your camera.
-- **Optional sunrise/sunset switching**: times come from the country set in Windows and follow the seasons. Off
-  unless you turn it on; clicking a preset always works.
+- **Optional sunrise/sunset switching**: times follow the seasons, worked out on your PC with no internet, for your
+  country or for your own place pasted from Google Maps (kept only to about 10 km). Off unless you turn it on;
+  clicking a preset always works.
 - **Warnings that save a stream**: a camera running at a lower resolution than it can, the camera behind a USB hub,
   Logitech G HUB / Logi Tune / Elgato Camera Hub / Razer Synapse running and able to overwrite the settings.
 
@@ -83,9 +84,10 @@ je zresetuje, kamera wygląda tak samo.
   kolorów, ekspozycja, balans bieli, ostrość, jasność i reszta, z krótkim opisem „po co to zmieniać”.
 - **Kreator**: jeden klik ustawia najlepszy format, antymigotanie i blokuje ekspozycję oraz balans bieli, żeby obraz
   nie pływał. Da się cofnąć.
-- **Trzy presety** (Dzień, Wieczór, Ciemno): klik, **Ctrl+Alt+1/2/3** (działa w trakcie gry) albo Stream Deck.
-  Płynne przejście zamiast skoku. Gotowe szablony liczone pod Twoją kamerę.
-- **Opcjonalnie** przełączanie o wschodzie i zachodzie słońca (z kraju w Windows).
+- **Trzy presety** (Dzień, Wieczór, Ciemno): klik zmienia od razu, **Ctrl+Alt+1/2/3** (działa w trakcie gry) albo
+  Stream Deck przechodzą płynnie. Gotowe szablony liczone pod Twoją kamerę.
+- **Opcjonalnie** przełączanie o wschodzie i zachodzie słońca: dla kraju z Windows albo Twojego miejsca wklejonego
+  z Google Maps (zapisywana tylko okolica, ok. 10 km). Liczone na komputerze, bez internetu.
 - Ostrzeżenia: kamera w za niskiej rozdzielczości, hub USB, działające G HUB / Logi Tune / Camera Hub / Synapse.
 
 **Instalacja:** zamknij OBS, pobierz `holiccam-…-setup.exe` z
