@@ -1,4 +1,5 @@
 #include "advisor.hpp"
+#include <cstdio>
 
 #include <windows.h>
 #include <cfgmgr32.h>
@@ -201,14 +202,32 @@ bool sunUtc(int dayOfYear, double lat, double lon, bool rising, double &utcHours
 
 } // namespace
 
-bool sunToday(int &riseMinute, int &setMinute)
+bool parseCoords(const char *text, double &lat, double &lon)
 {
-    GEOID geo = GetUserGeoID(GEOCLASS_NATION);
-    wchar_t latS[32] = {}, lonS[32] = {};
-    if (geo == GEOID_NOT_AVAILABLE || !GetGeoInfoW(geo, GEO_LATITUDE, latS, 32, 0) ||
-        !GetGeoInfoW(geo, GEO_LONGITUDE, lonS, 32, 0))
+    if (!text)
         return false;
-    double lat = _wtof(latS), lon = _wtof(lonS);
+    char sep[8] = {};
+    int used = 0;
+    if (sscanf(text, " %lf%7[ ,;\t]%lf %n", &lat, sep, &lon, &used) != 3 || text[used] != '\0')
+        return false;
+    return lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
+}
+
+bool sunToday(int &riseMinute, int &setMinute, const char *coords, bool *fromCoords)
+{
+    double lat = 0, lon = 0;
+    bool own = parseCoords(coords, lat, lon);
+    if (fromCoords)
+        *fromCoords = own;
+    if (!own) {
+        GEOID geo = GetUserGeoID(GEOCLASS_NATION);
+        wchar_t latS[32] = {}, lonS[32] = {};
+        if (geo == GEOID_NOT_AVAILABLE || !GetGeoInfoW(geo, GEO_LATITUDE, latS, 32, 0) ||
+            !GetGeoInfoW(geo, GEO_LONGITUDE, lonS, 32, 0))
+            return false;
+        lat = _wtof(latS);
+        lon = _wtof(lonS);
+    }
 
     SYSTEMTIME st;
     GetLocalTime(&st);

@@ -35,7 +35,11 @@ bool behindExternalHub(const std::wstring &devicePath);
 // Today's sunrise and sunset in local minutes after midnight, for the country
 // set in Windows (its centre: a few minutes off, which a schedule offset hides).
 // False where the sun does not rise or set today, or the location is unknown.
-bool sunToday(int &riseMinute, int &setMinute);
+// "52.2297, 21.0122" (as Google Maps copies it), also "52.2 21.0" or ";".
+bool parseCoords(const char *text, double &lat, double &lon);
+// Today's sunrise and sunset in local minutes. Uses the coordinates when they
+// parse, otherwise the centre of the country set in Windows (*fromCoords says which).
+bool sunToday(int &riseMinute, int &setMinute, const char *coords = nullptr, bool *fromCoords = nullptr);
 
 // Local minutes after midnight now.
 int nowMinute();

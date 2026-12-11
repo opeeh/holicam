@@ -1047,7 +1047,8 @@ void startPreset(Filter *f, int slot, const char *why)
     }
     obs_data_release(s);
 
-    if (duration <= 0 || steps.empty()) {
+    // A click wants to see the change now; hotkeys and the sun drift smoothly.
+    if (duration <= 0 || steps.empty() || strcmp(why, "button") == 0) {
         obs_source_update(f->self, values);
         obs_data_release(values);
         obs_data_release(now);
@@ -1120,6 +1121,21 @@ void presetHotkey(void *data, obs_hotkey_id id, obs_hotkey_t *, bool pressed)
 // (plus its offset) passes, start that event's preset. The first check after
 // OBS starts applies the event that passed last, so an evening start gets the
 // evening preset. A preset clicked by hand stays until the next event.
+// Coordinates pasted from a map: kept only to one decimal (about 10 km, under a
+// minute of sun time), so the scene file never holds a home address.
+bool coordsChanged(obs_properties_t *, obs_property_t *, obs_data_t *settings)
+{
+    double lat = 0, lon = 0;
+    const char *text = obs_data_get_string(settings, "sun_coords");
+    if (!parseCoords(text, lat, lon))
+        return false;
+    char rounded[48];
+    snprintf(rounded, sizeof(rounded), "%.1f, %.1f", lat, lon);
+    if (strcmp(rounded, text) != 0)
+        obs_data_set_string(settings, "sun_coords", rounded);
+    return true; // refresh the sunrise/sunset line
+}
+
 void tickSchedule(Filter *f, float seconds)
 {
     f->sinceSchedule += seconds;
@@ -1129,7 +1145,7 @@ void tickSchedule(Filter *f, float seconds)
 
     obs_data_t *s = obs_source_get_settings(f->self);
     int rise = 0, set = 0;
-    if (!obs_data_get_bool(s, "sun_auto") || !sunToday(rise, set)) {
+    if (!obs_data_get_bool(s, "sun_auto") || !sunToday(rise, set, obs_data_get_string(s, "sun_coords"))) {
         f->lastMinute = -1;
         obs_data_release(s);
         return;
@@ -1417,10 +1433,17 @@ void addPresetGroups(obs_properties_t *props, Filter *f, obs_data_t *s)
 
     // Optional: switch by the sun. Off unless the user ticks it.
     obs_properties_t *ag = obs_properties_create();
+    obs_property_t *coords = obs_properties_add_text(ag, "sun_coords", obs_module_text("Sun.Coords"), OBS_TEXT_DEFAULT);
+    describe(coords, "Sun.Coords");
+    obs_property_set_modified_callback(coords, coordsChanged);
+    obs_property_t *how = obs_properties_add_text(ag, "sun_coords_help", obs_module_text("Sun.CoordsHelp"), OBS_TEXT_INFO);
+    obs_property_text_set_info_word_wrap(how, true);
     int rise = 0, set = 0;
-    std::string sunText = sunToday(rise, set)
-                              ? formatText("Sun.Today", rise / 60, rise % 60, set / 60, set % 60)
-                              : std::string(obs_module_text("Sun.Unknown"));
+    bool here = false;
+    std::string sunText =
+        sunToday(rise, set, obs_data_get_string(s, "sun_coords"), &here)
+            ? formatText(here ? "Sun.TodayHere" : "Sun.Today", rise / 60, rise % 60, set / 60, set % 60)
+            : std::string(obs_module_text("Sun.Unknown"));
     obs_property_t *sun = obs_properties_add_text(ag, "sun_info", sunText.c_str(), OBS_TEXT_INFO);
     obs_property_text_set_info_word_wrap(sun, true);
     for (const char *which : {"rise", "set"}) {
