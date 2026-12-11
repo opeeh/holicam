@@ -5,6 +5,7 @@
 
 #include "advisor.hpp"
 #include "camera.hpp"
+#include "updates.hpp"
 #include "worker.hpp"
 
 #include <obs-module.h>
@@ -17,9 +18,11 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <cwctype>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -215,9 +218,17 @@ const char *getName(void *)
     return obs_module_text("FilterName");
 }
 
+// Live filters, so an update check that finishes can refresh open dialogs.
+std::mutex liveMtx;
+std::set<Filter *> live;
+
 void *create(obs_data_t *settings, obs_source_t *source)
 {
     auto *f = new Filter;
+    {
+        std::lock_guard<std::mutex> lock(liveMtx);
+        live.insert(f);
+    }
     f->self = source;
     f->weak = obs_source_get_weak_source(source);
     f->arrivalsSeen = deviceArrivals.load();
@@ -284,6 +295,10 @@ void applyHotkeyDefaults(Filter *f)
 void destroy(void *data)
 {
     auto *f = static_cast<Filter *>(data);
+    {
+        std::lock_guard<std::mutex> lock(liveMtx);
+        live.erase(f);
+    }
     for (obs_hotkey_id id : f->hotkeys)
         if (id != OBS_INVALID_HOTKEY_ID)
             obs_hotkey_unregister(id);
@@ -1466,16 +1481,134 @@ void addPresetGroups(obs_properties_t *props, Filter *f, obs_data_t *s)
     setGroupContentVisible(sunGroup, obs_data_get_bool(s, "sun_auto"));
 }
 
+bool noop(obs_properties_t *, obs_property_t *, void *)
+{
+    return false;
+}
+
+void addUrlButton(obs_properties_t *props, const char *name, const char *text, const std::string &url)
+{
+    obs_property_t *b = obs_properties_add_button2(props, name, text, noop, nullptr);
+    obs_property_button_set_type(b, OBS_BUTTON_URL);
+    obs_property_button_set_url(b, const_cast<char *>(url.c_str()));
+}
+
+// Family rule: no update news while the user is live or recording.
+bool outputBusy()
+{
+    bool busy = false;
+    obs_enum_outputs(
+        [](void *param, obs_output_t *out) {
+            if (obs_output_active(out) && strcmp(obs_output_get_id(out), "virtualcam_output") != 0)
+                *static_cast<bool *>(param) = true;
+            return true;
+        },
+        &busy);
+    return busy;
+}
+
+bool dismissUpdate(obs_properties_t *, obs_property_t *, void *)
+{
+    updatesDismiss(updatesState().latest);
+    return false; // the update module refreshes every open dialog
+}
+
+bool checkUpdatesNow(obs_properties_t *, obs_property_t *, void *)
+{
+    updatesCheckNow();
+    return false;
+}
+
+bool dailyChanged(obs_properties_t *, obs_property_t *, obs_data_t *s)
+{
+    updatesSetDaily(obs_data_get_bool(s, "update_daily"));
+    return false;
+}
+
+bool updateShown(const UpdateState &st)
+{
+    return !st.latest.empty() && st.latest != st.dismissed;
+}
+
+// A new version: a notice at the top of the dialog, never a popup.
+void addUpdateNotice(obs_properties_t *props)
+{
+    UpdateState st = updatesState();
+    if (!updateShown(st) || outputBusy())
+        return;
+    addWarning(props, "update_notice", formatText("Update.Available", st.latest.c_str()), OBS_TEXT_INFO_NORMAL);
+    addUrlButton(props, "update_download", obs_module_text("Update.Download"), st.downloadUrl);
+    addUrlButton(props, "update_whats_new", obs_module_text("Update.WhatsNew"), st.pageUrl);
+    obs_properties_add_button2(props, "update_dismiss", obs_module_text("Update.Dismiss"), dismissUpdate, nullptr);
+}
+
+std::string checkTime(long long at)
+{
+    time_t t = (time_t)at;
+    tm local = {};
+    localtime_s(&local, &t);
+    char buf[32];
+    strftime(buf, sizeof(buf), "%d.%m.%Y %H:%M", &local);
+    return buf;
+}
+
+// Footer: "Holicam <version> · by Opeh"; unfolds into About.
+void addAbout(obs_properties_t *props, obs_source_t *self)
+{
+    UpdateState st = updatesState();
+    obs_data_t *s = obs_source_get_settings(self);
+    obs_data_set_bool(s, "update_daily", st.daily); // shared by all filters, kept in the plugin config
+
+    obs_properties_t *g = obs_properties_create();
+    obs_properties_add_text(g, "about_info", formatText("About.Info", HOLICCAM_VERSION).c_str(), OBS_TEXT_INFO);
+    std::string status;
+    if (st.checking)
+        status = obs_module_text("About.Checking");
+    else if (!st.latest.empty())
+        status = formatText("About.Available", st.latest.c_str(), checkTime(st.checkedAt).c_str());
+    else if (st.failed)
+        status = obs_module_text("About.Failed");
+    else if (st.checked)
+        status = formatText("About.UpToDate", checkTime(st.checkedAt).c_str());
+    else
+        status = obs_module_text("About.Never");
+    obs_property_t *sp = obs_properties_add_text(g, "about_status", status.c_str(), OBS_TEXT_INFO);
+    obs_property_text_set_info_word_wrap(sp, true);
+    obs_property_t *daily = obs_properties_add_bool(g, "update_daily", obs_module_text("About.Daily"));
+    obs_property_set_modified_callback(daily, dailyChanged);
+    obs_properties_add_button2(g, "update_check", obs_module_text("About.CheckNow"), checkUpdatesNow, nullptr);
+    addUrlButton(g, "about_source", obs_module_text("About.Source"), kRepoUrl);
+    obs_property_t *pv = obs_properties_add_text(g, "about_privacy", obs_module_text("About.Privacy"), OBS_TEXT_INFO);
+    obs_property_text_set_info_word_wrap(pv, true);
+
+    std::string title = st.latest.empty() ? formatText("About.Footer", HOLICCAM_VERSION)
+                                          : formatText("About.FooterNew", HOLICCAM_VERSION, st.latest.c_str());
+    obs_property_t *group = obs_properties_add_group(props, "about_open", title.c_str(), OBS_GROUP_CHECKABLE, g);
+    obs_property_set_modified_callback(group, foldGroup);
+    setGroupContentVisible(group, obs_data_get_bool(s, "about_open"));
+    obs_data_release(s);
+}
+
+void addCameraProperties(obs_properties_t *props, Filter *f);
+
 obs_properties_t *getProperties(void *data)
 {
     auto *f = static_cast<Filter *>(data);
     obs_properties_t *props = obs_properties_create();
+    addUpdateNotice(props);
+    addCameraProperties(props, f);
+    addAbout(props, f->self);
+    return props;
+}
+
+void addCameraProperties(obs_properties_t *props, Filter *f)
+{
 
     std::string id = parentDeviceId(f->self);
     std::wstring name, path;
     if (id.empty() || !parseObsDeviceId(id.c_str(), name, path)) {
         obs_properties_add_text(props, "info", obs_module_text("NotACamera"), OBS_TEXT_INFO);
-        return props;
+        return;
     }
 
     DeviceInfo info = query(name, path);
@@ -1485,7 +1618,7 @@ obs_properties_t *getProperties(void *data)
     }
     if (!info.found) {
         obs_properties_add_text(props, "info", obs_module_text("CameraNotFound"), OBS_TEXT_INFO);
-        return props;
+        return;
     }
     obs_source_t *parent = obs_filter_get_parent(f->self);
     std::vector<VideoMode> modes = listModes(name, path);
@@ -1550,7 +1683,7 @@ obs_properties_t *getProperties(void *data)
                                                     OBS_TEXT_INFO);
         obs_property_text_set_info_word_wrap(p, true);
         obs_data_release(s);
-        return props;
+        return;
     }
 
     obs_properties_t *basic = obs_properties_create();
@@ -1595,7 +1728,7 @@ obs_properties_t *getProperties(void *data)
     obs_data_release(s);
     obs_properties_add_button2(props, "read_camera", obs_module_text("ReadCamera"), readCamera, f);
     obs_properties_add_button2(props, "reset_defaults", obs_module_text("ResetDefaults"), resetDefaults, f);
-    return props;
+    return;
 }
 
 void getDefaults(obs_data_t *s)
@@ -1608,9 +1741,19 @@ void getDefaults(obs_data_t *s)
     obs_data_set_default_bool(s, "sun_auto", false); // the user turns it on
     obs_data_set_default_int(s, "sun_rise_preset", 0);
     obs_data_set_default_int(s, "sun_set_preset", 1);
+    obs_data_set_default_bool(s, "about_open", false);
+    obs_data_set_default_bool(s, "update_daily", true);
 }
 
 } // namespace
+
+// After an update check: redraw every open Holicam dialog.
+void refreshAllFilters()
+{
+    std::lock_guard<std::mutex> lock(liveMtx);
+    for (Filter *f : live)
+        obs_source_update_properties(f->self);
+}
 
 void registerFilter()
 {

@@ -25,8 +25,8 @@ add_library(holiccam MODULE
   src/plugin.cpp
   src/camera.cpp
   src/filter.cpp
-  src/worker.cpp src/advisor.cpp)
-target_link_libraries(holiccam PRIVATE OBS::libobs strmiids ole32 oleaut32 cfgmgr32)
+  src/worker.cpp src/advisor.cpp src/updates.cpp)
+target_link_libraries(holiccam PRIVATE OBS::libobs strmiids ole32 oleaut32 cfgmgr32 winhttp)
 target_compile_definitions(holiccam PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS
   HOLICCAM_VERSION="${HOLICCAM_VERSION}")
 target_compile_options(holiccam PRIVATE /W4 /utf-8 /MP)
