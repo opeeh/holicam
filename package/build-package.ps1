@@ -18,7 +18,7 @@ $fileVersion = ($version -split '-')[0]
 
 $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
 $cmake = Join-Path $vs 'Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe'
-& $cmake -S $repo -B $build -G 'Visual Studio 17 2022' -A x64 "-DOBS_SOURCE_DIR=$ObsSourceDir" | Out-Null
+& $cmake -S $repo -B $build -G 'Visual Studio 17 2022' -A x64 "-DOBS_SOURCE_DIR=$ObsSourceDir" "-DHOLICCAM_VERSION=$version" | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'cmake configure failed' }
 & $cmake --build $build --config RelWithDebInfo
 if ($LASTEXITCODE -ne 0) { throw 'build failed' }

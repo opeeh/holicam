@@ -61,6 +61,7 @@ struct Filter {
     float transElapsed = 0, transDuration = 0, sinceStep = 0;
 
     obs_hotkey_id hotkeys[3] = {OBS_INVALID_HOTKEY_ID, OBS_INVALID_HOTKEY_ID, OBS_INVALID_HOTKEY_ID};
+    bool hotkeyParentDone = false;       // preset hotkeys registered on the parent source
     bool hotkeyDefaultsPending = false; // give unbound preset hotkeys Ctrl+Alt+1..3 once
     int lastMinute = -1; // schedule: local minute of the last check, -1 before the first
     float sinceSchedule = 5.0f;
@@ -220,13 +221,7 @@ void *create(obs_data_t *settings, obs_source_t *source)
     f->self = source;
     f->weak = obs_source_get_weak_source(source);
     f->arrivalsSeen = deviceArrivals.load();
-    // Fixed names per slot, so OBS keeps the bindings (and Stream Deck buttons).
-    for (int i = 0; i < kPresetSlots; ++i) {
-        char name[32];
-        snprintf(name, sizeof(name), "holiccam_preset_%d", i + 1);
-        f->hotkeys[i] = obs_hotkey_register_source(source, name, name, presetHotkey, f);
-    }
-    refreshHotkeyNames(f, settings);
+    // Hotkeys are registered on the first tick, on the parent (see registerHotkeys).
     f->hotkeyDefaultsPending = !obs_data_get_bool(settings, "hotkey_defaults_done");
     return f;
 }
@@ -235,6 +230,29 @@ void *create(obs_data_t *settings, obs_source_t *source)
 // tick, not create): preset N gets Ctrl+Alt+N if it has no key yet. Games
 // rarely use Ctrl+Alt+digit, and every keyboard has it. A key the user set,
 // or removed later, is never touched again.
+// OBS makes every filter a private source and refuses hotkeys on private
+// sources, so the preset hotkeys live on the camera source the filter sits on.
+// OBS saves them with that source and lists them under its name in
+// Settings > Hotkeys. Fixed names per slot keep the bindings (and Stream Deck
+// buttons) across restarts.
+void registerHotkeys(Filter *f)
+{
+    obs_source_t *parent = obs_filter_get_parent(f->self);
+    if (!parent)
+        return;
+    f->hotkeyParentDone = true;
+    for (int i = 0; i < kPresetSlots; ++i) {
+        char name[32];
+        snprintf(name, sizeof(name), "holiccam_preset_%d", i + 1);
+        f->hotkeys[i] = obs_hotkey_register_source(parent, name, name, presetHotkey, f);
+    }
+    obs_data_t *s = obs_source_get_settings(f->self);
+    refreshHotkeyNames(f, s);
+    obs_data_release(s);
+    if (f->hotkeys[0] == OBS_INVALID_HOTKEY_ID)
+        blog(LOG_WARNING, "[holiccam] '%s': OBS refused the preset hotkeys", obs_source_get_name(parent));
+}
+
 void applyHotkeyDefaults(Filter *f)
 {
     f->hotkeyDefaultsPending = false;
@@ -290,7 +308,9 @@ void activate(void *data)
 void videoTick(void *data, float seconds)
 {
     auto *f = static_cast<Filter *>(data);
-    if (f->hotkeyDefaultsPending)
+    if (!f->hotkeyParentDone)
+        registerHotkeys(f);
+    if (f->hotkeyDefaultsPending && f->hotkeyParentDone)
         applyHotkeyDefaults(f);
     tickTransition(f, seconds);
     tickSchedule(f, seconds);
@@ -1450,8 +1470,20 @@ obs_properties_t *getProperties(void *data)
         std::lock_guard<std::mutex> lock(f->mtx);
         f->modes = modes;
     }
-    obs_data_t *s = obs_source_get_settings(f->self);
     bool hasControls = !info.controls.empty();
+    if (hasControls) {
+        // Filters added before starter presets existed: fill their empty slots now.
+        obs_data_t *starter = obs_data_create();
+        fillStarterPresets(f->self, starter, info.controls);
+        obs_data_item_t *first = obs_data_first(starter);
+        if (first) {
+            obs_data_item_release(&first);
+            obs_source_update(f->self, starter);
+            blog(LOG_INFO, "[holiccam] '%s': starter presets added", obs_source_get_name(f->self));
+        }
+        obs_data_release(starter);
+    }
+    obs_data_t *s = obs_source_get_settings(f->self);
 
     // Wizard result and the checks that need the user's attention come first.
     std::string report = obs_data_get_string(s, kReport);

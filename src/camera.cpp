@@ -9,6 +9,7 @@
 #include <wrl/client.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cwctype>
 
 using Microsoft::WRL::ComPtr;
@@ -233,6 +234,16 @@ DeviceInfo query(const std::wstring &name, const std::wstring &path)
     return info;
 }
 
+// Into the range and onto the camera's step grid: many cameras reject a value
+// between steps (white balance often moves in 10 K or 100 K steps).
+static long fitRange(long v, long mn, long mx, long st)
+{
+    v = std::clamp(v, mn, mx);
+    if (st > 1)
+        v = std::clamp(mn + (long)std::lround((v - mn) / (double)st) * st, mn, mx);
+    return v;
+}
+
 int apply(const std::wstring &name, const std::wstring &path, const std::vector<Setting> &settings,
           std::string *failedKeys)
 {
@@ -258,12 +269,12 @@ int apply(const std::wstring &name, const std::wstring &path, const std::vector<
             ok = (pa && SUCCEEDED(pa->Set(s.id, s.value, VideoProcAmp_Flags_Manual))) ||
                  writePowerLine(f.Get(), s.value);
         } else if (s.group == Group::ProcAmp && pa && SUCCEEDED(pa->GetRange(s.id, &mn, &mx, &st, &df, &caps))) {
-            long v = std::clamp(s.value, mn, mx);
+            long v = fitRange(s.value, mn, mx, st);
             // One Set carries both the mode and the value, so switching auto off
             // and writing the value can never happen in the wrong order.
             ok = SUCCEEDED(pa->Set(s.id, v, s.isAuto ? VideoProcAmp_Flags_Auto : VideoProcAmp_Flags_Manual));
         } else if (s.group == Group::Camera && cc && SUCCEEDED(cc->GetRange(s.id, &mn, &mx, &st, &df, &caps))) {
-            long v = std::clamp(s.value, mn, mx);
+            long v = fitRange(s.value, mn, mx, st);
             ok = SUCCEEDED(cc->Set(s.id, v, s.isAuto ? CameraControl_Flags_Auto : CameraControl_Flags_Manual));
         } else {
             continue; // not supported by this camera
